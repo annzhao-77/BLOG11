@@ -1,0 +1,20 @@
+{
+  "status": "passed",
+  "months": 276,
+  "regression_rows": 270,
+  "normal_conditional_log_kernel_difference_error": 1.000444171950221e-11,
+  "normal_draw_max_mean_z": 1.9533196256518004,
+  "companion_vs_recursive_max_difference": 7.216449660063518e-16,
+  "diagnostic_quantities": 135,
+  "rhat_max": 1.0008176174065313,
+  "checks": [
+    "complete monthly dates",
+    "normal conditional density and draws",
+    "inverse-Wishart conditional mean",
+    "Cholesky covariance reconstruction",
+    "IRF recursion against companion powers",
+    "policy-shock ordering invariance for first two variables",
+    "reported quantiles against posterior samples",
+    "MCMC thresholds"
+  ]
+}

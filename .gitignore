@@ -1,0 +1,13 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+
+__pycache__/
+*.pyc
+.quarto/
+index.html
+index_files/
+results/posterior_draws.npz
+downloads/
+*.log

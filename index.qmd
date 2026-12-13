@@ -1,0 +1,48 @@
+---
+title: "What Happens to Prices and Production After an Unexpected Interest Rate Increase?"
+date: 2026-12-11
+categories: [Python, Bayesian methods, macroeconomics]
+---
+
+In Blog 7, I looked at how everyday prices had changed since 2019. Seeing how much prices had increased made me wonder what could be done to slow inflation. One common approach is for the Federal Reserve to raise interest rates. Higher interest rates make borrowing more expensive, which can reduce spending and investment. I wanted to investigate **how consumer prices and industrial production respond to an unexpected interest rate increase**. For this post, I use a Bayesian Structural Vector Autoregression (SVAR) to estimate the relationships among interest rates, industrial production, and consumer prices with historical data. I then simulate an unexpected interest rate increase to see its effects over time.
+
+## From historical data to a policy shock
+
+I use three monthly U.S. series downloaded from FRED: [industrial production](https://fred.stlouisfed.org/series/INDPRO), the [Consumer Price Index](https://fred.stlouisfed.org/series/CPIAUCSL), and the [effective federal funds rate](https://fred.stlouisfed.org/series/FEDFUNDS). Production and CPI are seasonally adjusted. Industrial production measures output in manufacturing, mining, and utilities. The federal funds rate represents the policy interest rate.
+
+The sample covers January 1985 through December 2007, with 276 monthly observations in total. I chose this period because, after the 2008 financial crisis, the Federal Reserve kept interest rates near zero and relied more heavily on other monetary policy tools, such as quantitative easing. During that period, interest rates alone were less informative about monetary policy. I take the natural logarithm of industrial production and CPI so their responses can be expressed as percentage changes. The interest rate will be keep in its original unit.
+
+A Vector Autoregression (VAR) estimates a separate equation for each of the three variables. Each equation uses the past six months of data to explain its current value. I chose six monthly lags to capture recent economic changes while keeping the number of parameters manageable. This leaves 270 monthly observations for estimation. 
+
+However, the VAR's unexplained movements do not automatically identify a monetary policy shock. Interest rates may rise because the central bank is responding to stronger demand or higher prices. Calling every unexplained rate increase a policy shock could mix those responses with an independent policy change. To separate them, I order the variables as industrial production, consumer prices, and the policy rate. I assume the Federal Reserve can respond to changes in production and prices within the same month. However, firms and consumers need time to adjust their decisions, so I assume production and prices respond to monetary policy shocks starting the following month. I also allow prices to respond immediately to production shocks, while production responds to price shocks with a delay. I implement these assumptions using a Cholesky decomposition.
+
+I then simulate two scenarios. In the first, there is no additional monetary policy shock. In the second, an unexpected monetary policy shock initially raises the interest rate by 0.25 percentage points. The model determines how the interest rate evolves afterward. I compare industrial production, consumer prices, and interest rates under both scenarios over the next 24 months. The difference between the two scenarios at each point in time is called the impulse response.
+
+## Estimating the uncertainty
+
+To estimate how the three variables influence each other and how uncertain these estimates are, I use a Bayesian approach. The prior represents my expectations before observing the data. I expect each variable to depend more on its own recent values and less on other variables and earlier observations. The likelihood measures how well different parameter values explain the historical data. Combining the prior and likelihood gives the posterior distribution, which describes the possible parameter values and their uncertainty.
+
+Since the posterior distribution involves many parameters, sampling directly from it can be difficult. I use Gibbs sampling, a form of Markov Chain Monte Carlo (MCMC), in Python. It repeatedly draws model coefficients and the error covariance matrix in turn, using the latest values of one to draw the other.
+
+To check whether the sampling results are stable, I run four chains from different starting points. Each chain runs for 4,000 iterations. I discard the first 1,000 from each chain to reduce the influence of the starting values, leaving 12,000 draws in total. The figure below shows how the estimated coefficients for each variable’s previous-month value fluctuate across draws.
+
+![The four chains fluctuate over similar ranges for the three displayed coefficients. The first 500 retained draws per chain are shown.](results/mcmc_traces.png)
+
+To further check whether the four chains have converged, I use two indicators. R-hat measures how closely the chains agree with each other. Values close to 1 indicate good agreement. Effective sample size (ESS) estimates the equivalent number of independent draws after accounting for correlations between successive draws. I calculate both indicators for all model parameters and impulse responses from months 1 to 24.
+
+{{< include results/_diagnostics.md >}}
+
+The largest R-hat is below 1.01, and the smallest ESS exceeds 10,000. These results suggest that the sampling is stable. I then use the 12,000 retained draws to estimate how industrial production, consumer prices, and interest rates respond to the monetary policy shock.
+
+## Responses and what I learned
+
+For each of the 12,000 parameter draws, I calculate the impulse responses over the following 24 months. The solid lines show the median response at each month. The shaded areas represent the 95% credible intervals, covering the middle 95% of the simulated responses. The horizontal zero line represents no difference between the scenarios with and without the monetary policy shock.
+
+![Responses to an initial 0.25-percentage-point policy-rate increase. The zero impact responses of prices and production follow from the timing assumptions.](results/impulse_responses.png)
+
+The interest rate initially rises by more than 0.25 percentage points before gradually declining. After 12 months, it remains 0.38 percentage points above the level without the shock. This suggests that the effects of the initial rate increase persist for more than a year.
+Industrial production initially increases slightly but gradually falls below the level without the shock. After 24 months, the median response is −0.28%, with a 95% credible interval ranging from −0.73% to +0.15%. Although the median suggests a decline in production, the interval includes zero, making the direction of the effect uncertain.
+Surprisingly, consumer prices increase following the interest rate shock. After 12 months, CPI is 0.15% higher, with a 95% credible interval from +0.05% to +0.27%. This unexpected result is known as the price puzzle. One possible explanation of that is the Federal Reserve anticipates future inflation and raises interest rates in advance. For example, rising oil prices may signal future inflation. Since my model does not include oil prices, it may mistakenly attribute the subsequent increase in consumer prices to the interest rate shock.
+
+I initially expected higher interest rates to reduce both industrial production and inflationary pressure. My results partially support this expectation. Industrial production shows signs of declining over time, while consumer prices increase unexpectedly.
+One limitation of my model is that it includes only three variables. Adding commodity prices and inflation expectations could help distinguish unexpected monetary policy shocks from the Federal Reserve's responses to anticipated inflation. The results also depend on my assumptions about how quickly economic variables respond to each other and the historical period I selected.

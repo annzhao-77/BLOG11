@@ -85,6 +85,3 @@ At month 12, median CPI is 0.150% above the no-shock path (95% interval 0.050% t
 - `results/impulse_responses.png`, `mcmc_traces.png`, `_diagnostics.md`: article assets.
 - `results/posterior_draws.npz`: retained coefficients, covariances, IRFs, full coefficient traces including warmup, and companion radii. Reproducible and excluded from Git to avoid uploading a large derived file.
 
-## Update the website
-
-If BLOG11 and website1 share a parent folder, run `python code/sync_website.py` from BLOG11. Then run `quarto render blog/posts/post11/index.qmd` from website1. These steps update the local website. If you change the data or model, check the numbers in the article before syncing.
